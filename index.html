@@ -1447,7 +1447,7 @@
           scales: {
             y: {
               grid: { color: 'rgba(242, 230, 226, 0.7)' },
-              ticks: { color: '#756871', callback: v => `${v} kg` }
+              ticks: { color: '#756871', callback: v => `${+v.toFixed(2)} kg` }
             },
             x: {
               grid: { display: false },
@@ -1700,7 +1700,7 @@
             scales: {
               y: {
                 grid: { color: '#F2E6E2' },
-                ticks: { color: '#756871', callback: v => `${v > 0 ? '+' : ''}${v} kg` }
+                ticks: { color: '#756871', callback: v => `${v > 0 ? '+' : ''}${+v.toFixed(2)} kg` }
               },
               x: { grid: { display: false }, ticks: { color: '#3A3238' } }
             }
@@ -1757,7 +1757,7 @@
             scales: {
               y: {
                 grid: { color: '#F2E6E2' },
-                ticks: { color: '#756871', callback: v => `${v > 0 ? '+' : ''}${v} kg` }
+                ticks: { color: '#756871', callback: v => `${v > 0 ? '+' : ''}${+v.toFixed(2)} kg` }
               },
               x: { grid: { display: false }, ticks: { color: '#3A3238', font: { size: 10 } } }
             }
@@ -1835,7 +1835,7 @@
             maintainAspectRatio: false,
             scales: {
               y: { position: 'left', grid: { color: '#F2E6E2' }, ticks: { color: '#756871' } },
-              y1: { position: 'right', grid: { display: false }, ticks: { color: '#3A3238', callback: v => `${v}kg` } }
+              y1: { position: 'right', grid: { display: false }, ticks: { color: '#3A3238', callback: v => `${+v.toFixed(2)}kg` } }
             }
           }
         });
