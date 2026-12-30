@@ -1,5 +1,5 @@
-const CACHE = 'lunabalance-v1';
-const LOCAL = ['./LunaBalance.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'lunabalance-v2';
+const LOCAL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const SCRIPTS = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
