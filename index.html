@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FDF8F6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LunaBalance" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <title>LunaBalance — Weight, Cycle & Exercise Pattern Tracker</title>
+
+  <!-- Google Fonts: DM Serif Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            blush: '#FDF8F6',
+            borderWarm: '#F2E6E2',
+            roseSoft: '#E8998D',
+            roseLight: '#FCECE9',
+            sage: '#8EB89E',
+            sageLight: '#EDF5F0',
+            lavender: '#B3A2C7',
+            lavenderLight: '#F3EFF7',
+            peach: '#F2BE9B',
+            peachLight: '#FDF2EA',
+            plum: '#3A3238',
+            plumMuted: '#756871'
+          },
+          fontFamily: {
+            serif: ['"DM Serif Display"', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(58, 50, 56, 0.04)',
+            card: '0 2px 12px -2px rgba(232, 153, 141, 0.08)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js & Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    html, body {
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+    body {
+      background-color: #FDF8F6;
+      color: #3A3238;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, .font-serif {
+      font-family: 'DM Serif Display', serif;
+    }
+    /* Prevent iOS Safari auto-zoom when tapping form fields */
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+    header { padding-top: max(0.75rem, env(safe-area-inset-top)) !important; }
+    button { touch-action: manipulation; }
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FDF8F6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E5D6D1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D4BEB7;
+    }
+    .nav-active {
+      background-color: #FCECE9;
+      color: #3A3238;
+      font-weight: 600;
+    }
+    .nav-active svg {
+      color: #E8998D;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row pb-24 md:pb-0">
+
+  <!-- ==================== DESKTOP SIDEBAR ==================== -->
+  <aside class="hidden md:flex md:flex-col md:w-64 bg-white border-r border-borderWarm min-h-screen sticky top-0 h-screen justify-between p-5 z-20">
+    <div>
+      <!-- Brand -->
+      <div class="flex items-center gap-3 px-2 mb-8">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-roseSoft to-lavender flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="moon" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl leading-none text-plum tracking-tight">LunaBalance</h1>
+          <p class="text-[11px] text-plumMuted font-medium mt-0.5">Cycle & Weight Harmony</p>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="space-y-1.5" id="desktop-nav">
+        <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-plumMuted hover:bg-blush transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </button>
+        <button data-view="log" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-plumMuted hover:bg-blush transition">
+          <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+          <span>Daily Log</span>
+        </button>
+        <button data-view="calendar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-plumMuted hover:bg-blush transition">
+          <i data-lucide="calendar-heart" class="w-4 h-4"></i>
+          <span>Cycle Calendar</span>
+        </button>
+        <button data-view="insights" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-plumMuted hover:bg-blush transition">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Patterns & Insights</span>
+        </button>
+        <button data-view="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-plumMuted hover:bg-blush transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>Settings & Sync</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Quick Action & Sync Pill -->
+    <div class="space-y-3">
+      <button onclick="openLogModal()" class="w-full py-3 px-4 rounded-2xl bg-roseSoft hover:bg-[#df8a7d] text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Quick Log Today</span>
+      </button>
+
+      <div id="sidebar-sync-badge" class="p-3 rounded-2xl bg-blush border border-borderWarm text-xs flex items-center gap-2.5">
+        <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-sage animate-pulse shrink-0"></span>
+        <div class="truncate">
+          <p id="sync-status-text" class="font-semibold text-plum truncate">Connecting...</p>
+          <p id="sync-sub-text" class="text-[11px] text-plumMuted truncate">Cloud Sync</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MOBILE HEADER ==================== -->
+  <header class="md:hidden sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-borderWarm px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-roseSoft to-lavender flex items-center justify-center text-white">
+        <i data-lucide="moon" class="w-4 h-4"></i>
+      </div>
+      <span class="font-serif text-xl text-plum">LunaBalance</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="mobile-sync-pill" class="text-[11px] px-2.5 py-1 rounded-full bg-sageLight text-plum font-medium flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+        <span id="mobile-sync-label">Syncing</span>
+      </span>
+      <button onclick="openLogModal()" class="w-10 h-10 rounded-xl bg-roseSoft text-white shadow-sm flex items-center justify-center active:scale-95 transition" aria-label="Quick Log">
+        <i data-lucide="plus" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto overflow-x-hidden">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 left-4 right-4 sm:left-auto sm:top-5 sm:right-5 z-50 hidden sm:max-w-sm bg-plum text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 fade-in">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-sage shrink-0"></i>
+      <span id="toast-message">Saved!</span>
+    </div>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-section space-y-5 sm:space-y-6 fade-in">
+      <!-- Top Row -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Welcome Back</p>
+          <h2 class="text-2xl sm:text-4xl text-plum mt-0.5">Your Wellness Overview</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="loadSampleData()" id="btn-sample-banner" class="flex-1 sm:flex-none justify-center px-3.5 py-2.5 rounded-xl bg-lavenderLight hover:bg-[#e8dff2] text-plum text-xs font-semibold flex items-center gap-1.5 transition border border-lavender/30">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5 text-lavender shrink-0"></i>
+            <span>Load 60-Day Sample</span>
+          </button>
+          <button onclick="openLogModal()" class="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-roseSoft hover:bg-[#df8a7d] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>Log Entry</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Current Cycle Phase Banner -->
+      <div id="cycle-banner" class="rounded-3xl p-4 sm:p-6 border border-borderWarm bg-white shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3 sm:gap-4">
+          <div id="banner-icon-wrap" class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-roseLight text-roseSoft flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span id="banner-phase-pill" class="px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold bg-roseLight text-plum">Cycle Day --</span>
+              <span id="banner-next-period" class="text-[11px] sm:text-xs text-plumMuted">Log a period day to start cycle tracking</span>
+            </div>
+            <h3 id="banner-title" class="text-lg sm:text-2xl text-plum mt-1">Understanding Your Rhythm</h3>
+            <p id="banner-note" class="text-xs sm:text-sm text-plumMuted mt-1 max-w-2xl leading-relaxed">
+              Log your daily weight, period days, and workouts—or click "Load 60-Day Sample" to explore how your cycle and exercise shape your scale trends.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards (2-up on mobile for compact app feel) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <!-- KPI 1: Latest Weight -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-semibold text-plumMuted uppercase tracking-wider leading-tight">Latest Weight</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-roseLight text-roseSoft flex items-center justify-center shrink-0">
+              <i data-lucide="scale" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2.5 sm:mt-3 flex items-baseline gap-1">
+            <span id="kpi-latest-weight" class="text-2xl sm:text-3xl font-bold text-plum">--</span>
+            <span class="text-xs sm:text-sm font-medium text-plumMuted">kg</span>
+          </div>
+          <p id="kpi-latest-date" class="text-[11px] sm:text-xs text-plumMuted mt-1 truncate">No weight logged yet</p>
+        </div>
+
+        <!-- KPI 2: Weekly Average -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-semibold text-plumMuted uppercase tracking-wider leading-tight">Weekly Avg</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-sageLight text-sage flex items-center justify-center shrink-0">
+              <i data-lucide="trending-down" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2.5 sm:mt-3 flex items-baseline gap-1">
+            <span id="kpi-rolling-avg" class="text-2xl sm:text-3xl font-bold text-plum">--</span>
+            <span class="text-xs sm:text-sm font-medium text-plumMuted">kg</span>
+          </div>
+          <p id="kpi-rolling-delta" class="text-[11px] sm:text-xs text-plumMuted mt-1 leading-snug">Smooths out daily water-weight ups and downs</p>
+        </div>
+
+        <!-- KPI 3: Goal Progress -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-semibold text-plumMuted uppercase tracking-wider leading-tight">Goal Progress</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-lavenderLight text-lavender flex items-center justify-center shrink-0">
+              <i data-lucide="target" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2.5 sm:mt-3 flex items-baseline gap-1">
+            <span id="kpi-goal-remaining" class="text-2xl sm:text-3xl font-bold text-plum">--</span>
+            <span class="text-[11px] sm:text-sm font-medium text-plumMuted">kg left</span>
+          </div>
+          <div class="w-full bg-blush h-2 rounded-full mt-2 overflow-hidden">
+            <div id="kpi-goal-bar" class="h-full bg-gradient-to-r from-lavender to-sage rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 4: Weekly Active Minutes -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-semibold text-plumMuted uppercase tracking-wider leading-tight">7-Day Active</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-peachLight text-peach flex items-center justify-center shrink-0">
+              <i data-lucide="flame" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2.5 sm:mt-3 flex items-baseline gap-1">
+            <span id="kpi-active-mins" class="text-2xl sm:text-3xl font-bold text-plum">0</span>
+            <span class="text-xs sm:text-sm font-medium text-plumMuted">mins</span>
+          </div>
+          <p id="kpi-workout-count" class="text-[11px] sm:text-xs text-plumMuted mt-1 truncate">0 workouts in 7 days</p>
+        </div>
+      </div>
+
+      <!-- Master Chart Card -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 border border-borderWarm shadow-soft">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5">
+          <div>
+            <h3 class="text-lg sm:text-xl text-plum">Weight Trend, Cycle Phases & Workouts</h3>
+            <p class="text-xs text-plumMuted mt-0.5">Daily scale weight (kg) vs. your smooth Weekly Average across your menstrual cycle</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Timeframe Filters -->
+            <div class="inline-flex bg-blush p-1 rounded-xl border border-borderWarm text-xs font-semibold">
+              <button onclick="setChartTimeframe(30)" data-tf="30" class="tf-btn px-2.5 py-1.5 rounded-lg transition">30D</button>
+              <button onclick="setChartTimeframe(60)" data-tf="60" class="tf-btn px-2.5 py-1.5 rounded-lg bg-white shadow-sm text-plum transition">60D</button>
+              <button onclick="setChartTimeframe(90)" data-tf="90" class="tf-btn px-2.5 py-1.5 rounded-lg transition">90D</button>
+              <button onclick="setChartTimeframe(0)" data-tf="0" class="tf-btn px-2.5 py-1.5 rounded-lg transition">All</button>
+            </div>
+
+            <!-- Toggles -->
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blush border border-borderWarm text-xs font-medium cursor-pointer select-none">
+              <input type="checkbox" id="toggle-phases" checked onchange="renderMasterChart()" class="accent-roseSoft rounded">
+              <span>Phases</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blush border border-borderWarm text-xs font-medium cursor-pointer select-none">
+              <input type="checkbox" id="toggle-workouts" checked onchange="renderMasterChart()" class="accent-peach rounded">
+              <span>Workouts</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Legend for Phases -->
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-plumMuted mb-4">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#E8998D]/30 border border-[#E8998D]"></span> Menstrual</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#8EB89E]/25 border border-[#8EB89E]"></span> Follicular</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#F2BE9B]/35 border border-[#F2BE9B]"></span> Ovulatory</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#B3A2C7]/30 border border-[#B3A2C7]"></span> Luteal</span>
+          <span class="inline-flex items-center gap-1.5 sm:ml-auto"><span class="w-2.5 h-2.5 rounded-full bg-peach border border-plum"></span> Workout Day</span>
+        </div>
+
+        <div class="relative h-64 sm:h-80 w-full">
+          <canvas id="masterChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DAILY LOG ==================== -->
+    <section id="view-log" class="view-section hidden space-y-5 sm:space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Track Your Day</p>
+          <h2 class="text-2xl sm:text-4xl text-plum mt-0.5">Daily Log & History</h2>
+        </div>
+        <button onclick="openLogModal()" class="px-4 py-2.5 rounded-xl bg-roseSoft hover:bg-[#df8a7d] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition w-full sm:w-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add / Edit Entry</span>
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="bg-white rounded-3xl p-3.5 sm:p-4 border border-borderWarm shadow-soft flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+        <div class="flex items-center gap-2 flex-1 min-w-0 bg-blush/60 sm:bg-transparent px-3 py-2 sm:p-0 rounded-xl">
+          <i data-lucide="search" class="w-4 h-4 text-plumMuted shrink-0"></i>
+          <input type="text" id="log-search" oninput="renderLogHistory()" placeholder="Search date, workout, symptom..." class="w-full text-sm bg-transparent focus:outline-none text-plum placeholder-plumMuted/60">
+        </div>
+        <select id="log-filter-type" onchange="renderLogHistory()" class="text-xs font-semibold bg-blush border border-borderWarm rounded-xl px-3 py-2.5 text-plum focus:outline-none w-full sm:w-auto">
+          <option value="all">All Entries</option>
+          <option value="period">Period Days Only</option>
+          <option value="workout">Workout Days Only</option>
+          <option value="symptoms">With Symptoms</option>
+        </select>
+      </div>
+
+      <!-- Mobile Card History List (Zero horizontal scrolling on phones) -->
+      <div id="log-mobile-list" class="md:hidden space-y-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Desktop History Table -->
+      <div class="hidden md:block bg-white rounded-3xl border border-borderWarm shadow-soft overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-borderWarm bg-blush/60 text-[11px] uppercase tracking-wider text-plumMuted">
+                <th class="py-3.5 px-5 font-semibold">Date & Phase</th>
+                <th class="py-3.5 px-4 font-semibold">Weight (kg)</th>
+                <th class="py-3.5 px-4 font-semibold">Weekly Avg</th>
+                <th class="py-3.5 px-4 font-semibold">Period</th>
+                <th class="py-3.5 px-4 font-semibold">Workouts</th>
+                <th class="py-3.5 px-4 font-semibold">Optional Symptoms</th>
+                <th class="py-3.5 px-5 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="log-table-body" class="divide-y divide-borderWarm text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="log-empty-state" class="hidden bg-white rounded-3xl border border-borderWarm shadow-soft p-8 sm:p-10 text-center">
+        <p class="text-plumMuted text-sm">No logs match your filter yet. Click "Add / Edit Entry" or load sample data to begin.</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CYCLE CALENDAR ==================== -->
+    <section id="view-calendar" class="view-section hidden space-y-5 sm:space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Monthly Overview</p>
+          <h2 class="text-2xl sm:text-4xl text-plum mt-0.5">Cycle Calendar</h2>
+        </div>
+        <div class="flex items-center justify-between sm:justify-start gap-2 bg-white px-3 py-1.5 rounded-2xl border border-borderWarm shadow-soft w-full sm:w-auto">
+          <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl hover:bg-blush text-plum transition" aria-label="Previous Month">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="calendar-month-label" class="font-serif text-lg text-plum min-w-[140px] text-center">Month Year</span>
+          <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl hover:bg-blush text-plum transition" aria-label="Next Month">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Calendar Legend -->
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-plumMuted bg-white px-3.5 sm:px-4 py-3 rounded-2xl border border-borderWarm">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-roseSoft"></span> Logged Period</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-dashed border-roseSoft"></span> Predicted</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-sageLight border border-sage/40"></span> Follicular</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-peachLight border border-peach/50"></span> Ovulatory</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-lavenderLight border border-lavender/40"></span> Luteal</span>
+        <span class="inline-flex items-center gap-1.5 sm:ml-auto"><i data-lucide="dumbbell" class="w-3.5 h-3.5 text-peach"></i> Workout</span>
+      </div>
+
+      <!-- Calendar Grid -->
+      <div class="bg-white rounded-3xl p-2.5 sm:p-6 border border-borderWarm shadow-soft">
+        <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[11px] sm:text-xs font-semibold text-plumMuted mb-2">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: PATTERNS & INSIGHTS ==================== -->
+    <section id="view-insights" class="view-section hidden space-y-5 sm:space-y-6 fade-in">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Analytical Engine</p>
+        <h2 class="text-2xl sm:text-4xl text-plum mt-0.5">Patterns & Insights</h2>
+        <p class="text-xs sm:text-sm text-plumMuted mt-1">Real statistical relationships calculated directly from your logged weight, cycle phases, workouts, and optional symptoms.</p>
+      </div>
+
+      <!-- Plain-English Personalized Takeaways -->
+      <div id="takeaways-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Row 1: Cycle Phase vs Weight Fluctuation -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 border border-borderWarm shadow-soft space-y-4 sm:space-y-5">
+        <div>
+          <h3 class="text-lg sm:text-xl text-plum">Cycle Phase vs. Scale Fluctuation</h3>
+          <p class="text-xs text-plumMuted mt-0.5">How much higher or lower you weigh compared to your weekly average (kg) in each cycle phase.</p>
+        </div>
+
+        <div id="phase-stat-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="relative h-56 sm:h-64 w-full">
+          <canvas id="phaseChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Row 2: Workout Type vs Next-Day Scale Change & Weekly Duration vs Trend -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <!-- Workout Type Impact -->
+        <div class="bg-white rounded-3xl p-4 sm:p-6 border border-borderWarm shadow-soft space-y-4">
+          <div>
+            <h3 class="text-lg sm:text-xl text-plum">Workout Type vs. Next-Day Scale Change</h3>
+            <p class="text-xs text-plumMuted mt-0.5">Average scale change (kg) the morning after each workout type vs. rest days. Helps spot muscle-recovery water retention.</p>
+          </div>
+          <div class="relative h-56 sm:h-64 w-full">
+            <canvas id="workoutImpactChart"></canvas>
+          </div>
+          <div id="workout-impact-list" class="space-y-2 pt-2 border-t border-borderWarm text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Exercise Duration vs Weekly Weight Trend -->
+        <div class="bg-white rounded-3xl p-4 sm:p-6 border border-borderWarm shadow-soft space-y-4">
+          <div>
+            <h3 class="text-lg sm:text-xl text-plum">Weekly Active Minutes vs. Weight Trend</h3>
+            <p class="text-xs text-plumMuted mt-0.5">Compares your total weekly exercise minutes against your weekly average weight change (kg).</p>
+          </div>
+          <div class="relative h-56 sm:h-64 w-full">
+            <canvas id="durationTrendChart"></canvas>
+          </div>
+          <div id="duration-correlation-box" class="p-3.5 rounded-2xl bg-sageLight/70 border border-sage/30 text-xs text-plum leading-relaxed">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Optional Symptom Impact -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 border border-borderWarm shadow-soft space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg sm:text-xl text-plum">Optional Symptom Impact on Scale Weight</h3>
+            <p class="text-xs text-plumMuted mt-0.5">How much higher or lower you weigh compared to your weekly average (kg) on days when you chose to log a symptom.</p>
+          </div>
+          <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-blush text-plumMuted self-start">Optional Tracking</span>
+        </div>
+        <div id="symptom-impact-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: SETTINGS & SYNC ==================== -->
+    <section id="view-settings" class="view-section hidden space-y-5 sm:space-y-6 fade-in">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Personalize & Sync</p>
+        <h2 class="text-2xl sm:text-4xl text-plum mt-0.5">Settings & Cloud Sync</h2>
+      </div>
+      <span class="font-serif text-xl text-plum">LunaBalance</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="mobile-sync-pill" class="text-[11px] px-2.5 py-1 rounded-full bg-sageLight text-plum font-medium flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+        <span id="mobile-sync-label">Syncing</span>
+      </span>
+      <button onclick="openLogModal()" class="p-2 rounded-xl bg-roseSoft text-white shadow-sm" aria-label="Quick Log">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto overflow-x-hidden">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm bg-plum text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 fade-in">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-sage shrink-0"></i>
+      <span id="toast-message">Saved!</span>
+    </div>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-section space-y-6 fade-in">
+      <!-- Top Row -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Welcome Back</p>
+          <h2 class="text-3xl sm:text-4xl text-plum mt-0.5">Your Wellness Overview</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="loadSampleData()" id="btn-sample-banner" class="px-3.5 py-2 rounded-xl bg-lavenderLight hover:bg-[#e8dff2] text-plum text-xs font-semibold flex items-center gap-1.5 transition border border-lavender/30">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5 text-lavender"></i>
+            <span>Load 60-Day Sample Data</span>
+          </button>
+          <button onclick="openLogModal()" class="px-4 py-2 rounded-xl bg-roseSoft hover:bg-[#df8a7d] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Log Entry</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Current Cycle Phase Banner -->
+      <div id="cycle-banner" class="rounded-3xl p-5 sm:p-6 border border-borderWarm bg-white shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-4">
+          <div id="banner-icon-wrap" class="w-12 h-12 rounded-2xl bg-roseLight text-roseSoft flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="banner-phase-pill" class="px-3 py-0.5 rounded-full text-xs font-semibold bg-roseLight text-plum">Cycle Day --</span>
+              <span id="banner-next-period" class="text-xs text-plumMuted">Log a period day to start cycle tracking</span>
+            </div>
+            <h3 id="banner-title" class="text-xl sm:text-2xl text-plum mt-1">Understanding Your Rhythm</h3>
+            <p id="banner-note" class="text-sm text-plumMuted mt-1 max-w-2xl leading-relaxed">
+              Log your daily weight, period days, and workouts—or click "Load 60-Day Sample Data" to explore how your cycle and exercise shape your scale trends.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Latest Weight -->
+        <div class="bg-white rounded-3xl p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-plumMuted uppercase tracking-wider">Latest Weight</span>
+            <span class="w-8 h-8 rounded-xl bg-roseLight text-roseSoft flex items-center justify-center">
+              <i data-lucide="scale" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-1.5">
+            <span id="kpi-latest-weight" class="text-3xl font-bold text-plum">--</span>
+            <span class="text-sm font-medium text-plumMuted">kg</span>
+          </div>
+          <p id="kpi-latest-date" class="text-xs text-plumMuted mt-1.5">No weight logged yet</p>
+        </div>
+
+        <!-- KPI 2: Weekly Average -->
+        <div class="bg-white rounded-3xl p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-plumMuted uppercase tracking-wider">Weekly Average</span>
+            <span class="w-8 h-8 rounded-xl bg-sageLight text-sage flex items-center justify-center">
+              <i data-lucide="trending-down" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-1.5">
+            <span id="kpi-rolling-avg" class="text-3xl font-bold text-plum">--</span>
+            <span class="text-sm font-medium text-plumMuted">kg</span>
+          </div>
+          <p id="kpi-rolling-delta" class="text-xs text-plumMuted mt-1.5">Smooths out daily water-weight ups and downs</p>
+        </div>
+
+        <!-- KPI 3: Goal Progress -->
+        <div class="bg-white rounded-3xl p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-plumMuted uppercase tracking-wider">Goal Progress</span>
+            <span class="w-8 h-8 rounded-xl bg-lavenderLight text-lavender flex items-center justify-center">
+              <i data-lucide="target" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-1.5">
+            <span id="kpi-goal-remaining" class="text-3xl font-bold text-plum">--</span>
+            <span class="text-sm font-medium text-plumMuted">kg to go</span>
+          </div>
+          <div class="w-full bg-blush h-2 rounded-full mt-2.5 overflow-hidden">
+            <div id="kpi-goal-bar" class="h-full bg-gradient-to-r from-lavender to-sage rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 4: Weekly Active Minutes -->
+        <div class="bg-white rounded-3xl p-5 border border-borderWarm shadow-soft">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-plumMuted uppercase tracking-wider">7-Day Active Mins</span>
+            <span class="w-8 h-8 rounded-xl bg-peachLight text-peach flex items-center justify-center">
+              <i data-lucide="flame" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-1.5">
+            <span id="kpi-active-mins" class="text-3xl font-bold text-plum">0</span>
+            <span class="text-sm font-medium text-plumMuted">mins</span>
+          </div>
+          <p id="kpi-workout-count" class="text-xs text-plumMuted mt-1.5">0 workouts in last 7 days</p>
+        </div>
+      </div>
+
+      <!-- Master Chart Card -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-soft">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-xl text-plum">Weight Trend, Cycle Phases & Workouts</h3>
+            <p class="text-xs text-plumMuted mt-0.5">Daily scale weight (kg) vs. your smooth Weekly Average across your menstrual cycle</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Timeframe Filters -->
+            <div class="inline-flex bg-blush p-1 rounded-xl border border-borderWarm text-xs font-semibold">
+              <button onclick="setChartTimeframe(30)" data-tf="30" class="tf-btn px-2.5 py-1 rounded-lg transition">30D</button>
+              <button onclick="setChartTimeframe(60)" data-tf="60" class="tf-btn px-2.5 py-1 rounded-lg bg-white shadow-sm text-plum transition">60D</button>
+              <button onclick="setChartTimeframe(90)" data-tf="90" class="tf-btn px-2.5 py-1 rounded-lg transition">90D</button>
+              <button onclick="setChartTimeframe(0)" data-tf="0" class="tf-btn px-2.5 py-1 rounded-lg transition">All</button>
+            </div>
+
+            <!-- Toggles -->
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blush border border-borderWarm text-xs font-medium cursor-pointer select-none">
+              <input type="checkbox" id="toggle-phases" checked onchange="renderMasterChart()" class="accent-roseSoft rounded">
+              <span>Phase Bands</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blush border border-borderWarm text-xs font-medium cursor-pointer select-none">
+              <input type="checkbox" id="toggle-workouts" checked onchange="renderMasterChart()" class="accent-peach rounded">
+              <span>Workouts</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Legend for Phases -->
+        <div class="flex flex-wrap items-center gap-3 text-[11px] text-plumMuted mb-4">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#E8998D]/30 border border-[#E8998D]"></span> Menstrual</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#8EB89E]/25 border border-[#8EB89E]"></span> Follicular</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#F2BE9B]/35 border border-[#F2BE9B]"></span> Ovulatory</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#B3A2C7]/30 border border-[#B3A2C7]"></span> Luteal</span>
+          <span class="inline-flex items-center gap-1.5 ml-auto"><span class="w-2.5 h-2.5 rounded-full bg-peach border border-plum"></span> Workout Day</span>
+        </div>
+
+        <div class="relative h-72 sm:h-80 w-full">
+          <canvas id="masterChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DAILY LOG ==================== -->
+    <section id="view-log" class="view-section hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Track Your Day</p>
+          <h2 class="text-3xl sm:text-4xl text-plum mt-0.5">Daily Log & History</h2>
+        </div>
+        <button onclick="openLogModal()" class="px-4 py-2.5 rounded-xl bg-roseSoft hover:bg-[#df8a7d] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition self-start sm:self-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add / Edit Entry</span>
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="bg-white rounded-3xl p-4 border border-borderWarm shadow-soft flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+          <i data-lucide="search" class="w-4 h-4 text-plumMuted"></i>
+          <input type="text" id="log-search" oninput="renderLogHistory()" placeholder="Search by date, workout, or symptom..." class="w-full text-sm bg-transparent focus:outline-none text-plum placeholder-plumMuted/60">
+        </div>
+        <select id="log-filter-type" onchange="renderLogHistory()" class="text-xs font-semibold bg-blush border border-borderWarm rounded-xl px-3 py-2 text-plum focus:outline-none">
+          <option value="all">All Entries</option>
+          <option value="period">Period Days Only</option>
+          <option value="workout">Workout Days Only</option>
+          <option value="symptoms">With Symptoms</option>
+        </select>
+      </div>
+
+      <!-- History List -->
+      <div class="bg-white rounded-3xl border border-borderWarm shadow-soft overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-borderWarm bg-blush/60 text-[11px] uppercase tracking-wider text-plumMuted">
+                <th class="py-3.5 px-5 font-semibold">Date & Phase</th>
+                <th class="py-3.5 px-4 font-semibold">Weight (kg)</th>
+                <th class="py-3.5 px-4 font-semibold">Weekly Avg</th>
+                <th class="py-3.5 px-4 font-semibold">Period</th>
+                <th class="py-3.5 px-4 font-semibold">Workouts</th>
+                <th class="py-3.5 px-4 font-semibold">Optional Symptoms</th>
+                <th class="py-3.5 px-5 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="log-table-body" class="divide-y divide-borderWarm text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="log-empty-state" class="hidden p-10 text-center">
+          <p class="text-plumMuted text-sm">No logs match your filter yet. Click "Add / Edit Entry" or load sample data to begin.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CYCLE CALENDAR ==================== -->
+    <section id="view-calendar" class="view-section hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Monthly Overview</p>
+          <h2 class="text-3xl sm:text-4xl text-plum mt-0.5">Cycle Calendar</h2>
+        </div>
+        <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-2xl border border-borderWarm shadow-soft self-start">
+          <button onclick="changeCalendarMonth(-1)" class="p-1.5 rounded-xl hover:bg-blush text-plum transition" aria-label="Previous Month">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="calendar-month-label" class="font-serif text-lg text-plum min-w-[140px] text-center">Month Year</span>
+          <button onclick="changeCalendarMonth(1)" class="p-1.5 rounded-xl hover:bg-blush text-plum transition" aria-label="Next Month">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Calendar Legend -->
+      <div class="flex flex-wrap items-center gap-3 text-xs text-plumMuted bg-white px-4 py-3 rounded-2xl border border-borderWarm">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-roseSoft"></span> Logged Period</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-dashed border-roseSoft"></span> Predicted Period</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-sageLight border border-sage/40"></span> Follicular</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-peachLight border border-peach/50"></span> Ovulatory</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-lavenderLight border border-lavender/40"></span> Luteal</span>
+        <span class="inline-flex items-center gap-1.5 ml-auto"><i data-lucide="dumbbell" class="w-3.5 h-3.5 text-peach"></i> Workout Logged</span>
+      </div>
+
+      <!-- Calendar Grid -->
+      <div class="bg-white rounded-3xl p-4 sm:p-6 border border-borderWarm shadow-soft">
+        <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-semibold text-plumMuted mb-2">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: PATTERNS & INSIGHTS ==================== -->
+    <section id="view-insights" class="view-section hidden space-y-6 fade-in">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Analytical Engine</p>
+        <h2 class="text-3xl sm:text-4xl text-plum mt-0.5">Patterns & Insights</h2>
+        <p class="text-sm text-plumMuted mt-1">Real statistical relationships calculated directly from your logged weight, cycle phases, workouts, and optional symptoms.</p>
+      </div>
+
+      <!-- Plain-English Personalized Takeaways -->
+      <div id="takeaways-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Row 1: Cycle Phase vs Weight Fluctuation -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-soft space-y-5">
+        <div>
+          <h3 class="text-xl text-plum">Cycle Phase vs. Scale Fluctuation</h3>
+          <p class="text-xs text-plumMuted mt-0.5">How much higher or lower you weigh compared to your weekly average (kg) in each cycle phase.</p>
+        </div>
+
+        <div id="phase-stat-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="relative h-64 w-full">
+          <canvas id="phaseChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Row 2: Workout Type vs Next-Day Scale Change & Weekly Duration vs Trend -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Workout Type Impact -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-soft space-y-4">
+          <div>
+            <h3 class="text-xl text-plum">Workout Type vs. Next-Day Scale Change</h3>
+            <p class="text-xs text-plumMuted mt-0.5">Average scale change (kg) the morning after each workout type vs. rest days. Helps spot muscle-recovery water retention.</p>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="workoutImpactChart"></canvas>
+          </div>
+          <div id="workout-impact-list" class="space-y-2 pt-2 border-t border-borderWarm text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Exercise Duration vs Weekly Weight Trend -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-soft space-y-4">
+          <div>
+            <h3 class="text-xl text-plum">Weekly Active Minutes vs. Weight Trend</h3>
+            <p class="text-xs text-plumMuted mt-0.5">Compares your total weekly exercise minutes against your weekly average weight change (kg).</p>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="durationTrendChart"></canvas>
+          </div>
+          <div id="duration-correlation-box" class="p-3.5 rounded-2xl bg-sageLight/70 border border-sage/30 text-xs text-plum leading-relaxed">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Optional Symptom Impact -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-borderWarm shadow-soft space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xl text-plum">Optional Symptom Impact on Scale Weight</h3>
+            <p class="text-xs text-plumMuted mt-0.5">How much higher or lower you weigh compared to your weekly average (kg) on days when you chose to log a symptom.</p>
+          </div>
+          <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-blush text-plumMuted self-start">Optional Tracking</span>
+        </div>
+        <div id="symptom-impact-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: SETTINGS & SYNC ==================== -->
+    <section id="view-settings" class="view-section hidden space-y-6 fade-in">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-plumMuted font-semibold">Personalize & Sync</p>
+        <h2 class="text-3xl sm:text-4xl text-plum mt-0.5">Settings & Cloud Sync</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Personal Goals & Cycle Defaults -->
+        <div class="bg-white rounded-3xl p-6 border border-borderWarm shadow-soft space-y-5">
+          <h3 class="text-xl text-plum">Weight & Cycle Profile</h3>
+          <form id="settings-form" onsubmit="saveSettingsForm(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-plumMuted mb-1.5">Starting Weight (kg)</label>
+                <input type="number" step="0.1" id="set-start-weight" required class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-plumMuted mb-1.5">Goal Weight (kg)</label>
+                <input type="number" step="0.1" id="set-goal-weight" required class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-plumMuted mb-1.5">Average Cycle Length (days)</label>
+                <input type="number" min="20" max="45" id="set-cycle-length" required class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-plumMuted mb-1.5">Average Period Length (days)</label>
+                <input type="number" min="2" max="10" id="set-period-length" required class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+              </div>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-roseSoft hover:bg-[#df8a7d] text-white text-sm font-semibold shadow-sm transition">
+              Save Preferences
+            </button>
+          </form>
+        </div>
+
+        <!-- Cloud Sync & Account -->
+        <div class="bg-white rounded-3xl p-6 border border-borderWarm shadow-soft space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl text-plum">Cross-Device Cloud Sync</h3>
+            <span id="settings-sync-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-sageLight text-plum">Connected</span>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-blush border border-borderWarm text-xs space-y-1.5">
+            <p class="font-semibold text-plum" id="account-status-title">Checking session...</p>
+            <p class="text-plumMuted" id="account-status-desc">Your logs are synced in real time.</p>
+            <p class="text-[11px] text-plumMuted break-all pt-1">Sync ID: <span id="account-uid" class="font-mono text-plum">--</span></p>
+          </div>
+
+          <!-- Auth Controls (Shown when Guest / Anonymous) -->
+          <div id="auth-signin-box" class="space-y-3">
+            <p class="text-xs text-plumMuted">Sign in with Google or Email to access your exact logs on your phone, tablet, and computer.</p>
+            <button onclick="signInWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-white border border-borderWarm hover:bg-blush text-plum text-sm font-semibold flex items-center justify-center gap-2 transition shadow-sm">
+              <i data-lucide="chrome" class="w-4 h-4 text-roseSoft"></i>
+              <span>Sign in with Google</span>
+            </button>
+
+            <div class="relative flex py-1 items-center">
+              <div class="flex-grow border-t border-borderWarm"></div>
+              <span class="flex-shrink mx-3 text-[11px] text-plumMuted uppercase">or email</span>
+              <div class="flex-grow border-t border-borderWarm"></div>
+            </div>
+
+            <form onsubmit="handleEmailAuth(event)" class="space-y-2.5">
+              <input type="email" id="auth-email" placeholder="Email address" required class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+              <input type="password" id="auth-password" placeholder="Password (min 6 chars)" required minlength="6" class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+              <div class="flex gap-2">
+                <button type="submit" data-mode="signin" onclick="emailAuthMode='signin'" class="flex-1 py-2.5 rounded-xl bg-plum text-white text-xs font-semibold hover:opacity-90 transition">Sign In</button>
+                <button type="submit" data-mode="signup" onclick="emailAuthMode='signup'" class="flex-1 py-2.5 rounded-xl bg-lavenderLight text-plum text-xs font-semibold hover:bg-[#e7ddf1] transition">Create Account</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sign Out Control (Shown when signed in with Email/Google) -->
+          <div id="auth-signout-box" class="hidden">
+            <button onclick="handleSignOut()" class="w-full py-2.5 px-4 rounded-xl bg-blush hover:bg-roseLight text-plum text-sm font-semibold transition border border-borderWarm">
+              Sign Out (Switch to Guest Mode)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Management -->
+      <div class="bg-white rounded-3xl p-6 border border-borderWarm shadow-soft">
+        <h3 class="text-xl text-plum mb-1">Data Tools</h3>
+        <p class="text-xs text-plumMuted mb-4">Explore the app with realistic 60-day cycle & workout data, export your history, or start fresh.</p>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl bg-lavenderLight hover:bg-[#e7ddf1] text-plum text-xs font-semibold flex items-center gap-2 transition">
+            <i data-lucide="wand-2" class="w-4 h-4 text-lavender"></i>
+            <span>Load 60-Day Sample Data</span>
+          </button>
+          <button onclick="exportCSV()" class="px-4 py-2.5 rounded-xl bg-sageLight hover:bg-[#dfeee5] text-plum text-xs font-semibold flex items-center gap-2 transition">
+            <i data-lucide="download" class="w-4 h-4 text-sage"></i>
+            <span>Export Logs to CSV</span>
+          </button>
+          <button onclick="openResetConfirm()" class="px-4 py-2.5 rounded-xl bg-roseLight hover:bg-[#f9dcd6] text-plum text-xs font-semibold flex items-center gap-2 transition">
+            <i data-lucide="trash-2" class="w-4 h-4 text-roseSoft"></i>
+            <span>Reset All Data</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-borderWarm px-1.5 pt-2 safe-bottom flex justify-between items-center z-30" id="mobile-nav">
+    <button data-view="dashboard" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] text-plumMuted">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span>Home</span>
+    </button>
+    <button data-view="log" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] text-plumMuted">
+      <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+      <span>Log</span>
+    </button>
+    <button data-view="calendar" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] text-plumMuted">
+      <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+      <span>Cycle</span>
+    </button>
+    <button data-view="insights" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] text-plumMuted">
+      <i data-lucide="sparkles" class="w-5 h-5"></i>
+      <span>Insights</span>
+    </button>
+    <button data-view="settings" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] text-plumMuted">
+      <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+      <span>Sync</span>
+    </button>
+  </nav>
+
+  <!-- ==================== DAILY LOG MODAL ==================== -->
+  <div id="log-modal" onclick="if(event.target === this) closeLogModal()" class="fixed inset-0 z-50 hidden bg-plum/30 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl border border-borderWarm shadow-xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 space-y-5 fade-in sm:my-auto safe-bottom">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-2xl text-plum">Daily Entry</h3>
+          <p class="text-xs text-plumMuted">Log weight, period status, workouts & optional symptoms</p>
+        </div>
+        <button onclick="closeLogModal()" class="p-2 rounded-xl hover:bg-blush text-plumMuted" aria-label="Close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="daily-log-form" onsubmit="saveDailyLog(event)" class="space-y-5">
+        <!-- Date & Weight -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-plumMuted mb-1.5">Date</label>
+            <input type="date" id="log-date" required onchange="populateModalForDate(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-plumMuted mb-1.5">Weight (kg)</label>
+            <input type="number" step="0.1" min="25" max="300" id="log-weight" placeholder="e.g. 68.4" class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-borderWarm text-sm text-plum focus:outline-none focus:border-roseSoft">
+          </div>
+        </div>
+
+        <!-- Period Tracker -->
+        <div class="p-4 rounded-2xl bg-roseLight/50 border border-roseSoft/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="droplet" class="w-4 h-4 text-roseSoft"></i>
+              <span class="text-sm font-semibold text-plum">On Period Today?</span>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="log-on-period" onchange="toggleFlowOptions()" class="sr-only peer">
+              <div class="w-11 h-6 bg-borderWarm peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-roseSoft"></div>
+            </label>
+          </div>
+          <div id="flow-level-wrap" class="hidden pt-1">
+            <p class="text-[11px] font-medium text-plumMuted mb-2">Flow Level (Optional)</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="selectFlow('Light')" data-flow="Light" class="flow-btn flex-1 py-1.5 rounded-xl text-xs font-semibold border border-roseSoft/30 bg-white text-plumMuted transition">Light</button>
+              <button type="button" onclick="selectFlow('Medium')" data-flow="Medium" class="flow-btn flex-1 py-1.5 rounded-xl text-xs font-semibold border border-roseSoft/30 bg-white text-plumMuted transition">Medium</button>
+              <button type="button" onclick="selectFlow('Heavy')" data-flow="Heavy" class="flow-btn flex-1 py-1.5 rounded-xl text-xs font-semibold border border-roseSoft/30 bg-white text-plumMuted transition">Heavy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exercise Tracker (Multiple Workouts Supported) -->
+        <div class="p-4 rounded-2xl bg-peachLight/50 border border-peach/30 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="dumbbell" class="w-4 h-4 text-peach"></i>
+              <span class="text-sm font-semibold text-plum">Workouts</span>
+            </div>
+            <span class="text-[11px] text-plumMuted">Type & duration</span>
+          </div>
+
+          <!-- Added Workouts List -->
+          <div id="modal-workouts-list" class="space-y-2"></div>
+
+          <!-- Add Workout Row -->
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="new-workout-type" class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-xs font-medium text-plum focus:outline-none">
+              <option value="Strength Training">Strength Training</option>
+              <option value="Cardio / Running">Cardio / Running</option>
+              <option value="Walking">Walking</option>
+              <option value="Yoga / Pilates">Yoga / Pilates</option>
+              <option value="HIIT">HIIT</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Swimming">Swimming</option>
+              <option value="Other">Other</option>
+            </select>
+            <div class="flex gap-2">
+              <input type="number" id="new-workout-duration" min="5" max="300" placeholder="Mins" value="45" class="flex-1 sm:w-20 sm:flex-none px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-xs text-plum focus:outline-none">
+              <button type="button" onclick="addWorkoutToModal()" class="px-4 py-2.5 rounded-xl bg-peach hover:bg-[#e9ae88] text-plum text-xs font-semibold transition shrink-0">
+                + Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Symptoms -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-plum">Symptoms</span>
+            <span class="text-[11px] text-plumMuted italic">Optional — not compulsory</span>
+          </div>
+          <div id="modal-symptoms-pills" class="flex flex-wrap gap-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-borderWarm">
+          <button type="button" onclick="closeLogModal()" class="px-4 py-2.5 rounded-xl bg-blush text-plum text-xs font-semibold hover:bg-borderWarm/50 transition">Cancel</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-roseSoft hover:bg-[#df8a7d] text-white text-xs font-semibold shadow-sm transition">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" onclick="if(event.target === this) closeConfirmModal()" class="fixed inset-0 z-50 hidden bg-plum/30 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-borderWarm shadow-xl max-w-sm w-full p-6 space-y-4 fade-in">
+      <h3 id="confirm-title" class="text-xl text-plum">Are you sure?</h3>
+      <p id="confirm-desc" class="text-sm text-plumMuted">This action cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-blush text-plum text-xs font-semibold">Cancel</button>
+        <button id="confirm-action-btn" class="px-4 py-2.5 rounded-xl bg-roseSoft text-white text-xs font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT (FIREBASE + ANALYTICS) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== CONSTANTS & STATE ====================
+    const SYMPTOM_OPTIONS = [
+      'Bloating', 'Cravings', 'Cramps', 'Fatigue',
+      'High Energy', 'Water Retention', 'Good Mood'
+    ];
+
+    const PHASE_META = {
+      Menstrual: {
+        color: '#E8998D',
+        bg: 'rgba(232, 153, 141, 0.20)',
+        lightBg: 'bg-roseLight',
+        note: 'Progesterone and estrogen are at their lowest. Early-period water retention typically starts to release after day 2–3, often bringing a gentle scale drop.'
+      },
+      Follicular: {
+        color: '#8EB89E',
+        bg: 'rgba(142, 184, 158, 0.18)',
+        lightBg: 'bg-sageLight',
+        note: 'Rising estrogen boosts insulin sensitivity and energy. This is usually the steadiest phase for scale readings and great for strength or higher-intensity workouts.'
+      },
+      Ovulatory: {
+        color: '#F2BE9B',
+        bg: 'rgba(242, 190, 155, 0.26)',
+        lightBg: 'bg-peachLight',
+        note: 'Estrogen peaks around ovulation. Some women see a brief, mild 0.2–0.5 kg fluid bump for 1–2 days—completely normal and temporary.'
+      },
+      Luteal: {
+        color: '#B3A2C7',
+        bg: 'rgba(179, 162, 199, 0.20)',
+        lightBg: 'bg-lavenderLight',
+        note: 'Progesterone rises and can cause natural water retention (+0.5 to +1.5 kg) and slower digestion. Trust your Weekly Average rather than daily scale spikes!'
+      }
+    };
+
+    const LOCAL_LOGS_KEY = 'lunabalance_logs_v2';
+    const LOCAL_SETTINGS_KEY = 'lunabalance_settings_v2';
+
+    let logsMap = {}; // { 'YYYY-MM-DD': { date, weight, onPeriod, flow, workouts: [{type, duration}], symptoms: [] } }
+    let userSettings = {
+      startWeight: 68.0,
+      goalWeight: 62.0,
+      cycleLength: 28,
+      periodLength: 5
+    };
+
+    let currentView = 'dashboard';
+    let chartTimeframe = 60;
+    let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+    // Modal working state
+    let modalWorkouts = [];
+    let modalSelectedSymptoms = [];
+    let modalSelectedFlow = '';
+
+    // Chart instances
+    let masterChartInst = null;
+    let phaseChartInst = null;
+    let workoutImpactChartInst = null;
+    let durationTrendChartInst = null;
+
+    // Firebase state
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let isCloudEnabled = false;
+    let unsubLogs = null;
+    let unsubSettings = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'lunabalance-default';
+
+    // Expose emailAuthMode on window for inline button handlers
+    window.emailAuthMode = 'signin';
+
+    // ==================== DATE & MATH HELPERS ====================
+    function toISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function todayISO() {
+      return toISO(new Date());
+    }
+
+    function parseISO(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function diffDays(isoA, isoB) {
+      return Math.round((parseISO(isoB) - parseISO(isoA)) / 86400000);
+    }
+
+    function addDays(iso, n) {
+      const d = parseISO(iso);
+      d.setDate(d.getDate() + n);
+      return toISO(d);
+    }
+
+    function getWeekStart(iso) {
+      const d = parseISO(iso);
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      d.setDate(diff);
+      return toISO(d);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // ==================== LOCAL STORAGE FALLBACK ====================
+    function loadFromLocal() {
+      try {
+        const rawLogs = localStorage.getItem(LOCAL_LOGS_KEY);
+        if (rawLogs) logsMap = JSON.parse(rawLogs);
+        const rawSettings = localStorage.getItem(LOCAL_SETTINGS_KEY);
+        if (rawSettings) userSettings = { ...userSettings, ...JSON.parse(rawSettings) };
+      } catch (e) {
+        console.warn('Local storage read error:', e);
+      }
+    }
+
+    function saveToLocal() {
+      try {
+        localStorage.setItem(LOCAL_LOGS_KEY, JSON.stringify(logsMap));
+        localStorage.setItem(LOCAL_SETTINGS_KEY, JSON.stringify(userSettings));
+      } catch (e) {
+        console.warn('Local storage write error:', e);
+      }
+    }
+
+    // ==================== FIREBASE CLOUD SYNC ====================
+    function updateSyncBadges(status, sub, isOnline) {
+      const dot = document.getElementById('sync-dot');
+      const statusText = document.getElementById('sync-status-text');
+      const subText = document.getElementById('sync-sub-text');
+      const mobileLabel = document.getElementById('mobile-sync-label');
+      const settingsPill = document.getElementById('settings-sync-pill');
+
+      if (dot) {
+        dot.classList.remove('animate-pulse', 'bg-sage', 'bg-lavender', 'bg-roseSoft');
+        dot.classList.add(isOnline ? 'bg-sage' : 'bg-lavender');
+      }
+      if (statusText) statusText.textContent = status;
+      if (subText) subText.textContent = sub;
+      if (mobileLabel) mobileLabel.textContent = isOnline ? 'Synced' : 'Local';
+      if (settingsPill) settingsPill.textContent = isOnline ? 'Cloud Synced' : 'Local Only';
+    }
+
+    async function initCloudSync() {
+      loadFromLocal();
+      renderAll();
+
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateSyncBadges('Saved Locally', 'This device', false);
+          updateAccountUI(null);
+          return;
+        }
+
+        const firebaseConfig = typeof __firebase_config === 'string'
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        isCloudEnabled = true;
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          updateAccountUI(user);
+          if (user) {
+            attachFirestoreListeners(user.uid);
+          } else {
+            detachFirestoreListeners();
+            updateSyncBadges('Saved Locally', 'Sign in to sync', false);
+          }
+        });
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.warn('Cloud sync unavailable, using local storage:', err);
+        isCloudEnabled = false;
+        updateSyncBadges('Saved Locally', 'Offline mode', false);
+        updateAccountUI(null);
+      }
+    }
+
+    function detachFirestoreListeners() {
+      if (unsubLogs) { unsubLogs(); unsubLogs = null; }
+      if (unsubSettings) { unsubSettings(); unsubSettings = null; }
+    }
+
+    function attachFirestoreListeners(uid) {
+      detachFirestoreListeners();
+      const logsCol = collection(db, 'artifacts', appId, 'users', uid, 'logs');
+      const settingsDoc = doc(db, 'artifacts', appId, 'users', uid, 'profile', 'settings');
+
+      unsubLogs = onSnapshot(logsCol, (snapshot) => {
+        const nextMap = {};
+        snapshot.forEach((docSnap) => {
+          nextMap[docSnap.id] = docSnap.data();
+        });
+        logsMap = nextMap;
+        saveToLocal();
+        renderAll();
+      }, (err) => console.warn('Logs snapshot error:', err));
+
+      unsubSettings = onSnapshot(settingsDoc, (docSnap) => {
+        if (docSnap.exists()) {
+          userSettings = { ...userSettings, ...docSnap.data() };
+          saveToLocal();
+          populateSettingsForm();
+          renderAll();
+        }
+      }, (err) => console.warn('Settings snapshot error:', err));
+    }
+
+    function updateAccountUI(user) {
+      const title = document.getElementById('account-status-title');
+      const desc = document.getElementById('account-status-desc');
+      const uidEl = document.getElementById('account-uid');
+      const signInBox = document.getElementById('auth-signin-box');
+      const signOutBox = document.getElementById('auth-signout-box');
+
+      if (!isCloudEnabled || !user) {
+        if (title) title.textContent = 'Local Device Storage';
+        if (desc) desc.textContent = 'Your logs are safely saved in this browser.';
+        if (uidEl) uidEl.textContent = 'Local Session';
+        if (signInBox) signInBox.classList.toggle('hidden', !isCloudEnabled);
+        if (signOutBox) signOutBox.classList.add('hidden');
+        return;
+      }
+
+      if (uidEl) uidEl.textContent = user.uid;
+      if (user.isAnonymous) {
+        updateSyncBadges('Guest Cloud Sync', 'Private session', true);
+        if (title) title.textContent = 'Guest Cloud Session';
+        if (desc) desc.textContent = 'Synced to your private guest cloud. Sign in below to access on other devices.';
+        if (signInBox) signInBox.classList.remove('hidden');
+        if (signOutBox) signOutBox.classList.add('hidden');
+      } else {
+        const label = user.email || user.displayName || 'Signed In';
+        updateSyncBadges('Cloud Synced', label, true);
+        if (title) title.textContent = `Signed in as ${label}`;
+        if (desc) desc.textContent = 'Your logs sync automatically across all your devices.';
+        if (signInBox) signInBox.classList.add('hidden');
+        if (signOutBox) signOutBox.classList.remove('hidden');
+      }
+    }
+
+    async function persistLogEntry(dateStr, entryData) {
+      logsMap[dateStr] = entryData;
+      saveToLocal();
+      renderAll();
+      if (isCloudEnabled && currentUser && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'logs', dateStr), entryData);
+        } catch (err) {
+          console.warn('Cloud save failed:', err);
+        }
+      }
+    }
+
+    async function removeLogEntry(dateStr) {
+      delete logsMap[dateStr];
+      saveToLocal();
+      renderAll();
+      if (isCloudEnabled && currentUser && db) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'logs', dateStr));
+        } catch (err) {
+          console.warn('Cloud delete failed:', err);
+        }
+      }
+    }
+
+    async function persistSettings(newSettings) {
+      userSettings = { ...userSettings, ...newSettings };
+      saveToLocal();
+      renderAll();
+      if (isCloudEnabled && currentUser && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'settings'), userSettings);
+        } catch (err) {
+          console.warn('Settings cloud save failed:', err);
+        }
+      }
+    }
+
+    window.signInWithGoogle = async function() {
+      if (!auth) return showToast('Cloud sign-in is only available when connected to Firebase.');
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+        showToast('Signed in with Google!');
+      } catch (err) {
+        showToast(err.message || 'Google sign-in failed.');
+      }
+    };
+
+    window.handleEmailAuth = async function(event) {
+      event.preventDefault();
+      if (!auth) return showToast('Cloud sign-in is unavailable in offline mode.');
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      try {
+        if (window.emailAuthMode === 'signup') {
+          await createUserWithEmailAndPassword(auth, email, pass);
+          showToast('Account created & synced!');
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+          showToast('Signed in successfully!');
+        }
+      } catch (err) {
+        showToast(err.message || 'Authentication failed.');
+      }
+    };
+
+    window.handleSignOut = async function() {
+      if (!auth) return;
+      try {
+        await signOut(auth);
+        await signInAnonymously(auth);
+        showToast('Signed out to Guest Mode.');
+      } catch (err) {
+        showToast('Could not sign out.');
+      }
+    };
+
+    // ==================== CYCLE & WEEKLY AVERAGE ENGINE ====================
+    function getPeriodStartDates(sortedRows) {
+      const starts = [];
+      for (let i = 0; i < sortedRows.length; i++) {
+        const row = sortedRows[i];
+        if (!row.onPeriod) continue;
+        const prev = sortedRows[i - 1];
+        const isConsecutive = prev && prev.onPeriod && diffDays(prev.date, row.date) <= 2;
+        if (!isConsecutive) {
+          starts.push(row.date);
+        }
+      }
+      return starts;
+    }
+
+    function getPhaseForDate(dateStr, periodStarts, isLoggedPeriod) {
+      if (isLoggedPeriod) {
+        const lastStart = [...periodStarts].reverse().find(s => s <= dateStr);
+        const cycleDay = lastStart ? diffDays(lastStart, dateStr) + 1 : 1;
+        return { phase: 'Menstrual', cycleDay, predictedPeriod: false };
+      }
+
+      if (!periodStarts.length) {
+        return { phase: null, cycleDay: null, predictedPeriod: false };
+      }
+
+      const cycleLen = Number(userSettings.cycleLength) || 28;
+      const periodLen = Number(userSettings.periodLength) || 5;
+      const lastStart = [...periodStarts].reverse().find(s => s <= dateStr);
+
+      if (!lastStart) {
+        return { phase: null, cycleDay: null, predictedPeriod: false };
+      }
+
+      const rawDiff = diffDays(lastStart, dateStr);
+      const cycleDay = (rawDiff % cycleLen) + 1;
+      const isFutureCycle = rawDiff >= cycleLen;
+      const ovDay = Math.max(periodLen + 2, cycleLen - 14);
+
+      if (cycleDay <= periodLen) {
+        return { phase: 'Menstrual', cycleDay, predictedPeriod: isFutureCycle };
+      }
+      if (cycleDay < ovDay - 1) {
+        return { phase: 'Follicular', cycleDay, predictedPeriod: false };
+      }
+      if (cycleDay <= ovDay + 2) {
+        return { phase: 'Ovulatory', cycleDay, predictedPeriod: false };
+      }
+      return { phase: 'Luteal', cycleDay, predictedPeriod: false };
+    }
+
+    function buildEnrichedRows() {
+      const sorted = Object.values(logsMap).sort((a, b) => a.date.localeCompare(b.date));
+      const periodStarts = getPeriodStartDates(sorted);
+
+      return sorted.map((row) => {
+        const windowWeights = sorted
+          .filter(r => typeof r.weight === 'number' && !isNaN(r.weight) && diffDays(r.date, row.date) >= 0 && diffDays(r.date, row.date) <= 6)
+          .map(r => r.weight);
+
+        const rollingAvg = windowWeights.length
+          ? windowWeights.reduce((s, v) => s + v, 0) / windowWeights.length
+          : null;
+
+        const { phase, cycleDay } = getPhaseForDate(row.date, periodStarts, !!row.onPeriod);
+        const deviation = (typeof row.weight === 'number' && rollingAvg !== null)
+          ? row.weight - rollingAvg
+          : null;
+
+        return {
+          ...row,
+          rollingAvg,
+          phase,
+          cycleDay,
+          deviation
+        };
+      });
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchView(viewName) {
+      currentView = viewName;
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('nav-active', btn.dataset.view === viewName);
+      });
+
+      if (viewName === 'dashboard') renderDashboard();
+      if (viewName === 'log') renderLogHistory();
+      if (viewName === 'calendar') renderCalendar();
+      if (viewName === 'insights') renderInsights();
+      if (viewName === 'settings') populateSettingsForm();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    // ==================== RENDER ALL ====================
+    function renderAll() {
+      renderDashboard();
+      if (currentView === 'log') renderLogHistory();
+      if (currentView === 'calendar') renderCalendar();
+      if (currentView === 'insights') renderInsights();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // ==================== VIEW 1: DASHBOARD ====================
+    function renderDashboard() {
+      const rows = buildEnrichedRows();
+      const validWeightDays = rows.filter(r => typeof r.weight === 'number' && r.rollingAvg !== null);
+      const latest = validWeightDays[validWeightDays.length - 1];
+      const periodStarts = getPeriodStartDates(rows);
+
+      // Cycle Banner
+      const todayStatus = getPhaseForDate(todayISO(), periodStarts, Boolean(logsMap[todayISO()]?.onPeriod));
+      const bannerPhasePill = document.getElementById('banner-phase-pill');
+      const bannerNextPeriod = document.getElementById('banner-next-period');
+      const bannerTitle = document.getElementById('banner-title');
+      const bannerNote = document.getElementById('banner-note');
+      const bannerIconWrap = document.getElementById('banner-icon-wrap');
+
+      if (todayStatus.phase) {
+        const meta = PHASE_META[todayStatus.phase];
+        const cycleLen = Number(userSettings.cycleLength) || 28;
+        const daysUntilNext = Math.max(1, cycleLen - todayStatus.cycleDay + 1);
+        bannerPhasePill.textContent = `Cycle Day ${todayStatus.cycleDay} • ${todayStatus.phase} Phase`;
+        bannerPhasePill.className = `px-3 py-0.5 rounded-full text-xs font-semibold ${meta.lightBg} text-plum`;
+        bannerNextPeriod.textContent = todayStatus.phase === 'Menstrual'
+          ? 'Period active'
+          : `Next period in ~${daysUntilNext} days`;
+        bannerTitle.textContent = `${todayStatus.phase} Phase Guidance`;
+        bannerNote.textContent = meta.note;
+        bannerIconWrap.className = `w-12 h-12 rounded-2xl ${meta.lightBg} text-plum flex items-center justify-center shrink-0`;
+      } else {
+        bannerPhasePill.textContent = 'Cycle Day --';
+        bannerNextPeriod.textContent = 'Log a period day to start cycle tracking';
+        bannerTitle.textContent = 'Understanding Your Rhythm';
+        bannerNote.textContent = 'Log your daily weight, period days, and workouts—or click "Load 60-Day Sample Data" to explore how your cycle and exercise shape your scale trends.';
+      }
+
+      // KPIs
+      if (latest) {
+        document.getElementById('kpi-latest-weight').textContent = latest.weight.toFixed(1);
+        document.getElementById('kpi-latest-date').textContent = `Logged on ${latest.date}`;
+
+        document.getElementById('kpi-rolling-avg').textContent = latest.rollingAvg.toFixed(1);
+
+        // Plain-English comparison between latest weight and Weekly Average
+        const diff = latest.weight - latest.rollingAvg;
+        if (Math.abs(diff) < 0.05) {
+          document.getElementById('kpi-rolling-delta').innerHTML = `<span class="text-sage font-semibold">Right on your weekly average</span>`;
+        } else if (diff > 0) {
+          document.getElementById('kpi-rolling-delta').innerHTML = `Today is <span class="text-roseSoft font-semibold">+${diff.toFixed(1)} kg</span> above your weekly average`;
+        } else {
+          document.getElementById('kpi-rolling-delta').innerHTML = `Today is <span class="text-sage font-semibold">${diff.toFixed(1)} kg</span> below your weekly average`;
+        }
+
+        // Goal Progress
+        const startW = Number(userSettings.startWeight) || validWeightDays[0].weight;
+        const goalW = Number(userSettings.goalWeight) || (startW - 5);
+        const remaining = Math.max(0, latest.rollingAvg - goalW);
+        document.getElementById('kpi-goal-remaining').textContent = remaining.toFixed(1);
+        const totalToLose = Math.max(0.1, startW - goalW);
+        const lostSoFar = Math.max(0, startW - latest.rollingAvg);
+        const pct = Math.min(100, Math.max(0, (lostSoFar / totalToLose) * 100));
+        document.getElementById('kpi-goal-bar').style.width = `${pct.toFixed(0)}%`;
+      } else {
+        document.getElementById('kpi-latest-weight').textContent = '--';
+        document.getElementById('kpi-latest-date').textContent = 'No weight logged yet';
+        document.getElementById('kpi-rolling-avg').textContent = '--';
+        document.getElementById('kpi-rolling-delta').textContent = 'Smooths out daily water-weight ups and downs';
+        document.getElementById('kpi-goal-remaining').textContent = '--';
+        document.getElementById('kpi-goal-bar').style.width = '0%';
+      }
+
+      // 7-Day Active Minutes
+      const refDate = rows.length ? rows[rows.length - 1].date : todayISO();
+      const recent7 = rows.filter(r => diffDays(r.date, refDate) >= 0 && diffDays(r.date, refDate) <= 6);
+      let mins7 = 0;
+      let count7 = 0;
+      recent7.forEach(r => {
+        (r.workouts || []).forEach(w => {
+          mins7 += Number(w.duration) || 0;
+          count7 += 1;
+        });
+      });
+      document.getElementById('kpi-active-mins').textContent = mins7;
+      document.getElementById('kpi-workout-count').textContent = `${count7} workout${count7 === 1 ? '' : 's'} in last 7 days`;
+
+      renderMasterChart();
+    }
+
+    window.setChartTimeframe = function(days) {
+      chartTimeframe = days;
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        const active = Number(btn.dataset.tf) === days;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-plum', active);
+      });
+      renderMasterChart();
+    };
+
+    const phaseBandsPlugin = {
+      id: 'phaseBands',
+      beforeDraw(chart, args, opts) {
+        if (!opts || !opts.enabled || !opts.phases || !opts.phases.length) return;
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.x) return;
+        const x = scales.x;
+        const step = opts.phases.length > 1
+          ? Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0))
+          : chartArea.width;
+
+        ctx.save();
+        opts.phases.forEach((p, idx) => {
+          if (!p || !PHASE_META[p]) return;
+          const center = x.getPixelForValue(idx);
+          const left = Math.max(chartArea.left, center - step / 2);
+          const right = Math.min(chartArea.right, center + step / 2);
+          ctx.fillStyle = PHASE_META[p].bg;
+          ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
+        });
+        ctx.restore();
+      }
+    };
+
+    window.renderMasterChart = function() {
+      const canvas = document.getElementById('masterChart');
+      if (!canvas) return;
+
+      let rows = buildEnrichedRows();
+      if (chartTimeframe > 0) {
+        rows = rows.slice(-chartTimeframe);
+      }
+
+      const showPhases = document.getElementById('toggle-phases')?.checked ?? true;
+      const showWorkouts = document.getElementById('toggle-workouts')?.checked ?? true;
+
+      const labels = rows.map(r => r.date.slice(5));
+      const dailyWeights = rows.map(r => typeof r.weight === 'number' ? r.weight : null);
+      const rollingAvgs = rows.map(r => r.rollingAvg !== null ? Number(r.rollingAvg.toFixed(2)) : null);
+      const workoutPoints = rows.map(r => (showWorkouts && r.workouts && r.workouts.length && typeof r.weight === 'number') ? r.weight : null);
+      const phases = rows.map(r => r.phase);
+
+      if (masterChartInst) masterChartInst.destroy();
+      const ctx = canvas.getContext('2d');
+
+      masterChartInst = new Chart(ctx, {
+        type: 'line',
+        plugins: [phaseBandsPlugin],
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Weekly Average (kg)',
+              data: rollingAvgs,
+              borderColor: '#3A3238',
+              backgroundColor: 'transparent',
+              borderWidth: 2.8,
+              tension: 0.35,
+              pointRadius: 0,
+              spanGaps: true
+            },
+            {
+              label: 'Daily Scale Weight (kg)',
+              data: dailyWeights,
+              borderColor: '#E8998D',
+              borderDash: [4, 4],
+              borderWidth: 1.6,
+              pointRadius: 3.5,
+              pointBackgroundColor: '#FFFFFF',
+              pointBorderColor: '#E8998D',
+              tension: 0.15,
+              spanGaps: true
+            },
+            {
+              label: 'Workout Day',
+              data: workoutPoints,
+              showLine: false,
+              pointRadius: 6,
+              pointBackgroundColor: '#F2BE9B',
+              pointBorderColor: '#3A3238',
+              pointBorderWidth: 1.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            phaseBands: { enabled: showPhases, phases },
+            legend: {
+              position: 'top',
+              labels: { usePointStyle: true, boxWidth: 8, color: '#3A3238', font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                afterBody(items) {
+                  const row = rows[items[0].dataIndex];
+                  if (!row) return [];
+                  const extra = [];
+                  if (row.phase) extra.push(`Phase: ${row.phase} (Day ${row.cycleDay})`);
+                  if (row.workouts?.length) {
+                    extra.push('Workouts: ' + row.workouts.map(w => `${w.type} (${w.duration}m)`).join(', '));
+                  }
+                  if (row.symptoms?.length) {
+                    extra.push('Symptoms: ' + row.symptoms.join(', '));
+                  }
+                  return extra;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              grid: { color: 'rgba(242, 230, 226, 0.7)' },
+              ticks: { color: '#756871', callback: v => `${v} kg` }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#756871', maxTicksLimit: 10 }
+            }
+          }
+        }
+      });
+    };
+
+    // ==================== VIEW 2: DAILY LOG HISTORY ====================
+    window.renderLogHistory = function() {
+      const tbody = document.getElementById('log-table-body');
+      const mobileList = document.getElementById('log-mobile-list');
+      const empty = document.getElementById('log-empty-state');
+      if (!tbody || !mobileList) return;
+
+      const query = (document.getElementById('log-search')?.value || '').toLowerCase().trim();
+      const filterType = document.getElementById('log-filter-type')?.value || 'all';
+
+      const rows = buildEnrichedRows().reverse().filter(row => {
+        if (filterType === 'period' && !row.onPeriod) return false;
+        if (filterType === 'workout' && (!row.workouts || !row.workouts.length)) return false;
+        if (filterType === 'symptoms' && (!row.symptoms || !row.symptoms.length)) return false;
+
+        if (query) {
+          const hay = [
+            row.date,
+            row.phase || '',
+            ...(row.workouts || []).map(w => w.type),
+            ...(row.symptoms || [])
+          ].join(' ').toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        if (empty) empty.classList.remove('hidden');
+        return;
+      }
+
+      if (empty) empty.classList.add('hidden');
+
+      // Mobile Card Layout
+      mobileList.innerHTML = rows.map(row => {
+        const phaseMeta = row.phase ? PHASE_META[row.phase] : null;
+        const phaseBadge = phaseMeta
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${phaseMeta.lightBg} text-plum">${row.phase}</span>`
+          : '';
+        const periodBadge = row.onPeriod
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-roseLight text-plum">Period${row.flow ? ` • ${row.flow}` : ''}</span>`
+          : '';
+        const workoutsHtml = row.workouts?.length
+          ? row.workouts.map(w => `<span class="px-2 py-0.5 rounded-lg bg-peachLight text-plum text-[11px] font-medium">${w.type} (${w.duration}m)</span>`).join('')
+          : '';
+        const symptomsHtml = row.symptoms?.length
+          ? row.symptoms.map(s => `<span class="px-2 py-0.5 rounded-lg bg-lavenderLight text-plum text-[11px]">${s}</span>`).join('')
+          : '';
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-borderWarm shadow-soft space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-sm text-plum">${row.date}</span>
+                  ${phaseBadge}
+                  ${periodBadge}
+                </div>
+                <div class="flex items-baseline gap-3 mt-1.5">
+                  <span class="text-lg font-bold text-plum">${typeof row.weight === 'number' ? `${row.weight.toFixed(1)} kg` : 'No weight'}</span>
+                  ${row.rollingAvg !== null ? `<span class="text-xs text-plumMuted">Weekly avg: <strong>${row.rollingAvg.toFixed(1)} kg</strong></span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openLogModal('${row.date}')" class="p-2 rounded-xl bg-blush text-plumMuted hover:text-plum transition" aria-label="Edit">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteLogEntry('${row.date}')" class="p-2 rounded-xl bg-roseLight/60 text-roseSoft transition" aria-label="Delete">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            ${(workoutsHtml || symptomsHtml) ? `
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-borderWarm">
+                ${workoutsHtml}
+                ${symptomsHtml}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Desktop Table Layout
+      tbody.innerHTML = rows.map(row => {
+        const phaseMeta = row.phase ? PHASE_META[row.phase] : null;
+        const phaseBadge = phaseMeta
+          ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${phaseMeta.lightBg} text-plum">${row.phase}</span>`
+          : '';
+        const periodHtml = row.onPeriod
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-roseLight text-plum">Period${row.flow ? ` • ${row.flow}` : ''}</span>`
+          : '<span class="text-plumMuted/50">—</span>';
+        const workoutsHtml = row.workouts?.length
+          ? row.workouts.map(w => `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-lg bg-peachLight text-plum text-xs font-medium">${w.type} (${w.duration}m)</span>`).join('')
+          : '<span class="text-plumMuted/50">—</span>';
+        const symptomsHtml = row.symptoms?.length
+          ? row.symptoms.map(s => `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-lg bg-lavenderLight text-plum text-xs">${s}</span>`).join('')
+          : '<span class="text-plumMuted/50">—</span>';
+
+        return `
+          <tr class="hover:bg-blush/40 transition">
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <div class="font-semibold text-plum">${row.date}</div>
+              ${phaseBadge}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap font-bold text-plum">
+              ${typeof row.weight === 'number' ? `${row.weight.toFixed(1)} kg` : '—'}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-plumMuted font-medium">
+              ${row.rollingAvg !== null ? `${row.rollingAvg.toFixed(1)} kg` : '—'}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${periodHtml}</td>
+            <td class="py-3.5 px-4">${workoutsHtml}</td>
+            <td class="py-3.5 px-4">${symptomsHtml}</td>
+            <td class="py-3.5 px-5 whitespace-nowrap text-right">
+              <button onclick="openLogModal('${row.date}')" class="p-1.5 rounded-lg hover:bg-blush text-plumMuted hover:text-plum transition" title="Edit">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteLogEntry('${row.date}')" class="p-1.5 rounded-lg hover:bg-roseLight text-plumMuted hover:text-roseSoft transition" title="Delete">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    // ==================== VIEW 3: CYCLE CALENDAR ====================
+    window.changeCalendarMonth = function(delta) {
+      calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + delta, 1);
+      renderCalendar();
+    };
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const label = document.getElementById('calendar-month-label');
+      if (!grid || !label) return;
+
+      const year = calendarMonth.getFullYear();
+      const month = calendarMonth.getMonth();
+      label.textContent = calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const firstDayIdx = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const sortedRows = Object.values(logsMap).sort((a, b) => a.date.localeCompare(b.date));
+      const periodStarts = getPeriodStartDates(sortedRows);
+      const today = todayISO();
+
+      let html = '';
+      for (let i = 0; i < firstDayIdx; i++) {
+        html += `<div class="min-h-[58px] sm:h-20 rounded-xl sm:rounded-2xl bg-blush/30"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const entry = logsMap[iso];
+        const info = getPhaseForDate(iso, periodStarts, Boolean(entry?.onPeriod));
+
+        let cellBg = 'bg-blush/40 border-borderWarm/60';
+        if (entry?.onPeriod) cellBg = 'bg-roseLight border-roseSoft';
+        else if (info.predictedPeriod) cellBg = 'bg-roseLight/40 border-dashed border-roseSoft';
+        else if (info.phase === 'Follicular') cellBg = 'bg-sageLight/60 border-sage/30';
+        else if (info.phase === 'Ovulatory') cellBg = 'bg-peachLight/70 border-peach/40';
+        else if (info.phase === 'Luteal') cellBg = 'bg-lavenderLight/60 border-lavender/30';
+
+        const todayRing = iso === today ? 'ring-2 ring-plum' : '';
+        const hasWorkout = entry?.workouts && entry.workouts.length > 0;
+
+        html += `
+          <button onclick="openLogModal('${iso}')" class="min-h-[58px] sm:h-20 p-1 sm:p-2 rounded-xl sm:rounded-2xl border ${cellBg} ${todayRing} flex flex-col justify-between text-left hover:brightness-95 active:scale-95 transition">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[11px] sm:text-xs font-bold text-plum">${day}</span>
+              ${hasWorkout ? '<i data-lucide="dumbbell" class="w-2.5 h-2.5 sm:w-3 sm:h-3 text-plum shrink-0"></i>' : ''}
+            </div>
+            <div class="text-[10px] sm:text-[11px] font-semibold text-plumMuted truncate w-full leading-none">
+              ${typeof entry?.weight === 'number' ? `${entry.weight.toFixed(1)}<span class="hidden sm:inline">kg</span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      grid.innerHTML = html;
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // ==================== VIEW 4: PATTERNS & INSIGHTS ====================
+    function renderInsights() {
+      const rows = buildEnrichedRows();
+      const validWeightDays = rows.filter(r => typeof r.weight === 'number' && r.rollingAvg !== null);
+      const phases = ['Menstrual', 'Follicular', 'Ovulatory', 'Luteal'];
+
+      // 1. Cycle Phase Deviations
+      const phaseStats = {};
+      phases.forEach(p => {
+        const matching = validWeightDays.filter(d => d.phase === p && d.deviation !== null);
+        const avg = matching.length ? matching.reduce((s, d) => s + d.deviation, 0) / matching.length : 0;
+        phaseStats[p] = { count: matching.length, avg };
+      });
+
+      const phaseCardsEl = document.getElementById('phase-stat-cards');
+      if (phaseCardsEl) {
+        phaseCardsEl.innerHTML = phases.map(p => {
+          const st = phaseStats[p];
+          const sign = st.avg > 0 ? '+' : '';
+          return `
+            <div class="p-4 rounded-2xl ${PHASE_META[p].lightBg} border border-borderWarm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-plum">${p}</span>
+                <span class="text-[10px] text-plumMuted">${st.count}d</span>
+              </div>
+              <p class="text-xl font-bold mt-1 text-plum">${st.count ? `${sign}${st.avg.toFixed(2)} kg` : '--'}</p>
+              <p class="text-[11px] text-plumMuted">vs. weekly average</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const phaseCtx = document.getElementById('phaseChart')?.getContext('2d');
+      if (phaseCtx) {
+        if (phaseChartInst) phaseChartInst.destroy();
+        phaseChartInst = new Chart(phaseCtx, {
+          type: 'bar',
+          data: {
+            labels: phases,
+            datasets: [{
+              label: 'Difference from Weekly Average (kg)',
+              data: phases.map(p => Number(phaseStats[p].avg.toFixed(2))),
+              backgroundColor: phases.map(p => PHASE_META[p].color),
+              borderRadius: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                grid: { color: '#F2E6E2' },
+                ticks: { color: '#756871', callback: v => `${v > 0 ? '+' : ''}${v} kg` }
+              },
+              x: { grid: { display: false }, ticks: { color: '#3A3238' } }
+            }
+          }
+        });
+      }
+
+      // 2. Workout Type vs Next-Day Scale Change
+      const byDate = Object.fromEntries(rows.map(r => [r.date, r]));
+      const workoutDeltas = {};
+      const restDeltas = [];
+
+      rows.forEach(r => {
+        if (typeof r.weight !== 'number') return;
+        const nextRow = byDate[addDays(r.date, 1)];
+        if (!nextRow || typeof nextRow.weight !== 'number') return;
+        const delta = nextRow.weight - r.weight;
+
+        if (r.workouts && r.workouts.length) {
+          r.workouts.forEach(w => {
+            if (!workoutDeltas[w.type]) workoutDeltas[w.type] = [];
+            workoutDeltas[w.type].push(delta);
+          });
+        } else {
+          restDeltas.push(delta);
+        }
+      });
+
+      const wLabels = Object.keys(workoutDeltas);
+      const wAvgs = wLabels.map(k => workoutDeltas[k].reduce((s, v) => s + v, 0) / workoutDeltas[k].length);
+      if (restDeltas.length) {
+        wLabels.push('Rest Day');
+        wAvgs.push(restDeltas.reduce((s, v) => s + v, 0) / restDeltas.length);
+      }
+
+      const wCtx = document.getElementById('workoutImpactChart')?.getContext('2d');
+      if (wCtx) {
+        if (workoutImpactChartInst) workoutImpactChartInst.destroy();
+        workoutImpactChartInst = new Chart(wCtx, {
+          type: 'bar',
+          data: {
+            labels: wLabels.length ? wLabels : ['No Data Yet'],
+            datasets: [{
+              label: 'Next-Day Scale Change (kg)',
+              data: wLabels.length ? wAvgs.map(v => Number(v.toFixed(2))) : [0],
+              backgroundColor: wLabels.length ? wAvgs.map(v => v > 0 ? '#F2BE9B' : '#8EB89E') : ['#E5D6D1'],
+              borderRadius: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                grid: { color: '#F2E6E2' },
+                ticks: { color: '#756871', callback: v => `${v > 0 ? '+' : ''}${v} kg` }
+              },
+              x: { grid: { display: false }, ticks: { color: '#3A3238', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const wListEl = document.getElementById('workout-impact-list');
+      if (wListEl) {
+        if (wLabels.length) {
+          wListEl.innerHTML = wLabels.map((lbl, idx) => {
+            const v = wAvgs[idx];
+            const count = lbl === 'Rest Day' ? restDeltas.length : workoutDeltas[lbl].length;
+            return `
+              <div class="flex items-center justify-between">
+                <span class="font-medium text-plum">${lbl} <span class="text-plumMuted">(${count}x)</span></span>
+                <span class="font-bold ${v > 0 ? 'text-roseSoft' : 'text-sage'}">${v > 0 ? '+' : ''}${v.toFixed(2)} kg</span>
+              </div>
+            `;
+          }).join('');
+        } else {
+          wListEl.innerHTML = '<p class="text-plumMuted">Log consecutive weigh-ins and workouts to see next-day scale impacts.</p>';
+        }
+      }
+
+      // 3. Weekly Active Minutes vs Weekly Average Weight Change
+      const weekBuckets = {};
+      rows.forEach(r => {
+        const wk = getWeekStart(r.date);
+        if (!weekBuckets[wk]) weekBuckets[wk] = { mins: 0, weights: [] };
+        if (typeof r.weight === 'number') weekBuckets[wk].weights.push(r.weight);
+        (r.workouts || []).forEach(w => { weekBuckets[wk].mins += Number(w.duration) || 0; });
+      });
+
+      const weekKeys = Object.keys(weekBuckets).sort().slice(-8);
+      const weekSummary = weekKeys.map((wk, idx) => {
+        const w = weekBuckets[wk];
+        const avgW = w.weights.length ? w.weights.reduce((s, v) => s + v, 0) / w.weights.length : null;
+        const prevW = idx > 0 && weekBuckets[weekKeys[idx - 1]].weights.length
+          ? weekBuckets[weekKeys[idx - 1]].weights.reduce((s, v) => s + v, 0) / weekBuckets[weekKeys[idx - 1]].weights.length
+          : null;
+        const change = (avgW !== null && prevW !== null) ? avgW - prevW : null;
+        return { wk, mins: w.mins, avgW, change };
+      });
+
+      const durCtx = document.getElementById('durationTrendChart')?.getContext('2d');
+      if (durCtx) {
+        if (durationTrendChartInst) durationTrendChartInst.destroy();
+        durationTrendChartInst = new Chart(durCtx, {
+          type: 'bar',
+          data: {
+            labels: weekSummary.map(w => `Wk ${w.wk.slice(5)}`),
+            datasets: [
+              {
+                type: 'bar',
+                label: 'Active Mins',
+                data: weekSummary.map(w => w.mins),
+                backgroundColor: 'rgba(142, 184, 158, 0.45)',
+                borderRadius: 8,
+                yAxisID: 'y'
+              },
+              {
+                type: 'line',
+                label: 'Weekly Avg Weight (kg)',
+                data: weekSummary.map(w => w.avgW !== null ? Number(w.avgW.toFixed(2)) : null),
+                borderColor: '#3A3238',
+                borderWidth: 2.5,
+                tension: 0.3,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { position: 'left', grid: { color: '#F2E6E2' }, ticks: { color: '#756871' } },
+              y1: { position: 'right', grid: { display: false }, ticks: { color: '#3A3238', callback: v => `${v}kg` } }
+            }
+          }
+        });
+      }
+
+      const corrBox = document.getElementById('duration-correlation-box');
+      if (corrBox) {
+        const highActive = weekSummary.filter(w => w.change !== null && w.mins >= 150);
+        const lowActive = weekSummary.filter(w => w.change !== null && w.mins < 150);
+        if (highActive.length && lowActive.length) {
+          const avgHigh = highActive.reduce((s, w) => s + w.change, 0) / highActive.length;
+          const avgLow = lowActive.reduce((s, w) => s + w.change, 0) / lowActive.length;
+          corrBox.innerHTML = `<strong>Weekly Pattern:</strong> In weeks with <strong>150+ active minutes</strong>, your weekly average weight changed by <strong>${avgHigh > 0 ? '+' : ''}${avgHigh.toFixed(2)} kg</strong>, compared to <strong>${avgLow > 0 ? '+' : ''}${avgLow.toFixed(2)} kg</strong> in lighter weeks.`;
+        } else {
+          corrBox.innerHTML = `Log at least 2–3 weeks of weight and workouts to compare higher-activity vs. lighter-activity weeks.`;
+        }
+      }
+
+      // 4. Optional Symptom Impact
+      const symGrid = document.getElementById('symptom-impact-grid');
+      if (symGrid) {
+        const symCards = SYMPTOM_OPTIONS.map(sym => {
+          const matching = validWeightDays.filter(d => d.symptoms && d.symptoms.includes(sym) && d.deviation !== null);
+          if (matching.length === 0) return null;
+          const avg = matching.reduce((s, d) => s + d.deviation, 0) / matching.length;
+          const sign = avg > 0 ? '+' : '';
+          return `
+            <div class="p-4 rounded-2xl bg-blush border border-borderWarm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-plum">${sym}</span>
+                <span class="text-[10px] text-plumMuted">${matching.length}d</span>
+              </div>
+              <p class="text-xl font-bold mt-1 ${avg > 0 ? 'text-roseSoft' : 'text-sage'}">${sign}${avg.toFixed(2)} kg</p>
+              <p class="text-[11px] text-plumMuted">vs. weekly average</p>
+            </div>
+          `;
+        }).filter(Boolean);
+
+        symGrid.innerHTML = symCards.length
+          ? symCards.join('')
+          : `<p class="text-xs text-plumMuted col-span-full">No optional symptoms logged yet. Symptoms are completely optional—if you log them, any scale patterns will appear here.</p>`;
+      }
+
+      // 5. Personalized Plain-English Takeaways
+      const takeaways = [];
+      let highestPhase = phases[0];
+      phases.forEach(p => {
+        if (phaseStats[p].count > 0 && phaseStats[p].avg > phaseStats[highestPhase].avg) {
+          highestPhase = p;
+        }
+      });
+
+      if (phaseStats[highestPhase].count > 0) {
+        const v = phaseStats[highestPhase].avg;
+        takeaways.push({
+          bg: 'bg-lavenderLight/70 border-lavender/30',
+          title: 'Cycle Scale Pattern',
+          text: `Your scale tends to sit <strong>${v > 0 ? '+' : ''}${v.toFixed(2)} kg</strong> compared to your weekly average during your <strong>${highestPhase} phase</strong>. Knowing this helps you stay calm through normal hormonal water shifts.`
+        });
+      }
+
+      const strengthIdx = wLabels.indexOf('Strength Training');
+      if (strengthIdx !== -1) {
+        const sv = wAvgs[strengthIdx];
+        takeaways.push({
+          bg: 'bg-peachLight/70 border-peach/30',
+          title: 'Strength & Recovery',
+          text: `The morning after <strong>Strength Training</strong>, your scale averages <strong>${sv > 0 ? '+' : ''}${sv.toFixed(2)} kg</strong>. ${sv > 0.1 ? 'This is classic muscle-repair water retention—not fat gain!' : 'Your body recovers smoothly without big water spikes.'}`
+        });
+      }
+
+      if (validWeightDays.length >= 14) {
+        const firstAvg = validWeightDays[0].rollingAvg;
+        const lastAvg = validWeightDays[validWeightDays.length - 1].rollingAvg;
+        const totalDelta = lastAvg - firstAvg;
+        takeaways.push({
+          bg: 'bg-sageLight/70 border-sage/30',
+          title: 'Overall Progress',
+          text: `Looking past daily fluctuations, your Weekly Average has moved by <strong>${totalDelta > 0 ? '+' : ''}${totalDelta.toFixed(1)} kg</strong> across your logged history.`
+        });
+      }
+
+      const takeawaysGrid = document.getElementById('takeaways-grid');
+      if (takeawaysGrid) {
+        if (takeaways.length) {
+          takeawaysGrid.innerHTML = takeaways.map(t => `
+            <div class="p-5 rounded-3xl border ${t.bg} shadow-soft">
+              <h4 class="font-serif text-lg text-plum mb-1.5">${t.title}</h4>
+              <p class="text-xs text-plumMuted leading-relaxed">${t.text}</p>
+            </div>
+          `).join('');
+        } else {
+          takeawaysGrid.innerHTML = `
+            <div class="p-5 rounded-3xl border border-borderWarm bg-white shadow-soft col-span-full">
+              <h4 class="font-serif text-lg text-plum mb-1">Building Your Insights</h4>
+              <p class="text-xs text-plumMuted">Log at least 7–14 days of weight, period days, and workouts—or tap <strong>Load 60-Day Sample Data</strong> on the Dashboard to see your pattern engine in action.</p>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // ==================== DAILY LOG MODAL ====================
+    function renderModalSymptomPills() {
+      const wrap = document.getElementById('modal-symptoms-pills');
+      if (!wrap) return;
+      wrap.innerHTML = SYMPTOM_OPTIONS.map(sym => {
+        const active = modalSelectedSymptoms.includes(sym);
+        return `
+          <button type="button" onclick="toggleSymptomPill('${sym}')" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${active ? 'bg-lavenderLight border-lavender text-plum' : 'bg-blush border-borderWarm text-plumMuted hover:text-plum'}">
+            ${sym}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.toggleSymptomPill = function(sym) {
+      if (modalSelectedSymptoms.includes(sym)) {
+        modalSelectedSymptoms = modalSelectedSymptoms.filter(s => s !== sym);
+      } else {
+        modalSelectedSymptoms.push(sym);
+      }
+      renderModalSymptomPills();
+    };
+
+    function renderModalWorkouts() {
+      const list = document.getElementById('modal-workouts-list');
+      if (!list) return;
+      if (!modalWorkouts.length) {
+        list.innerHTML = '';
+        return;
+      }
+      list.innerHTML = modalWorkouts.map((w, idx) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-borderWarm text-xs">
+          <span class="font-semibold text-plum">${w.type} <span class="text-plumMuted font-normal">• ${w.duration} mins</span></span>
+          <button type="button" onclick="removeWorkoutFromModal(${idx})" class="text-plumMuted hover:text-roseSoft font-bold px-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    window.addWorkoutToModal = function() {
+      const type = document.getElementById('new-workout-type').value;
+      const duration = Number(document.getElementById('new-workout-duration').value);
+      if (!duration || duration < 5) {
+        showToast('Please enter at least 5 minutes.');
+        return;
+      }
+      modalWorkouts.push({ type, duration });
+      renderModalWorkouts();
+    };
+
+    window.removeWorkoutFromModal = function(idx) {
+      modalWorkouts.splice(idx, 1);
+      renderModalWorkouts();
+    };
+
+    window.toggleFlowOptions = function() {
+      const checked = document.getElementById('log-on-period').checked;
+      document.getElementById('flow-level-wrap').classList.toggle('hidden', !checked);
+      if (!checked) {
+        modalSelectedFlow = '';
+        updateFlowButtons();
+      }
+    };
+
+    window.selectFlow = function(flow) {
+      modalSelectedFlow = modalSelectedFlow === flow ? '' : flow;
+      updateFlowButtons();
+    };
+
+    function updateFlowButtons() {
+      document.querySelectorAll('.flow-btn').forEach(btn => {
+        const active = btn.dataset.flow === modalSelectedFlow;
+        btn.classList.toggle('bg-roseSoft', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-plumMuted', !active);
+      });
+    }
+
+    window.populateModalForDate = function(dateStr) {
+      const entry = logsMap[dateStr];
+      document.getElementById('log-date').value = dateStr;
+      document.getElementById('log-weight').value = typeof entry?.weight === 'number' ? entry.weight : '';
+      document.getElementById('log-on-period').checked = Boolean(entry?.onPeriod);
+      modalSelectedFlow = entry?.flow || '';
+      modalWorkouts = entry?.workouts ? entry.workouts.map(w => ({ ...w })) : [];
+      modalSelectedSymptoms = entry?.symptoms ? [...entry.symptoms] : [];
+
+      window.toggleFlowOptions();
+      updateFlowButtons();
+      renderModalWorkouts();
+      renderModalSymptomPills();
+    };
+
+    window.openLogModal = function(dateStr = todayISO()) {
+      window.populateModalForDate(dateStr);
+      document.getElementById('log-modal').classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.closeLogModal = function() {
+      document.getElementById('log-modal').classList.add('hidden');
+    };
+
+    window.saveDailyLog = async function(event) {
+      event.preventDefault();
+      const dateStr = document.getElementById('log-date').value;
+      if (!dateStr) return;
+
+      const weightRaw = document.getElementById('log-weight').value;
+      const weight = weightRaw !== '' ? Number(weightRaw) : null;
+      const onPeriod = document.getElementById('log-on-period').checked;
+
+      const entryData = {
+        date: dateStr,
+        weight,
+        onPeriod,
+        flow: onPeriod ? modalSelectedFlow : '',
+        workouts: [...modalWorkouts],
+        symptoms: [...modalSelectedSymptoms]
+      };
+
+      await persistLogEntry(dateStr, entryData);
+      window.closeLogModal();
+      showToast(`Saved entry for ${dateStr}`);
+    };
+
+    window.deleteLogEntry = function(dateStr) {
+      openConfirmDialog(
+        'Delete Entry?',
+        `Remove the logged data for ${dateStr}?`,
+        async () => {
+          await removeLogEntry(dateStr);
+          showToast(`Deleted ${dateStr}`);
+        }
+      );
+    };
+
+    // ==================== SETTINGS & DATA TOOLS ====================
+    function populateSettingsForm() {
+      const sw = document.getElementById('set-start-weight');
+      const gw = document.getElementById('set-goal-weight');
+      const cl = document.getElementById('set-cycle-length');
+      const pl = document.getElementById('set-period-length');
+      if (sw) sw.value = userSettings.startWeight ?? 68;
+      if (gw) gw.value = userSettings.goalWeight ?? 62;
+      if (cl) cl.value = userSettings.cycleLength ?? 28;
+      if (pl) pl.value = userSettings.periodLength ?? 5;
+    }
+
+    window.saveSettingsForm = async function(event) {
+      event.preventDefault();
+      const newSettings = {
+        startWeight: Number(document.getElementById('set-start-weight').value) || 68,
+        goalWeight: Number(document.getElementById('set-goal-weight').value) || 62,
+        cycleLength: Number(document.getElementById('set-cycle-length').value) || 28,
+        periodLength: Number(document.getElementById('set-period-length').value) || 5
+      };
+      await persistSettings(newSettings);
+      showToast('Preferences saved!');
+    };
+
+    window.loadSampleData = async function() {
+      const today = new Date();
+      let baseWeight = 68.5;
+      const newMap = {};
+
+      for (let i = 59; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const iso = toISO(d);
+        const cycleDay = ((59 - i) % 28) + 1;
+        const onPeriod = cycleDay <= 5;
+        const flow = onPeriod ? (cycleDay <= 2 ? 'Heavy' : cycleDay <= 4 ? 'Medium' : 'Light') : '';
+
+        // Gradual realistic weight loss (~0.35 kg/week)
+        baseWeight -= 0.048;
+
+        // Hormonal water-retention wave
+        let cycleEffect = 0;
+        if (cycleDay >= 22) cycleEffect = 0.45 + (cycleDay - 22) * 0.07;
+        else if (cycleDay <= 3) cycleEffect = 0.35;
+        else if (cycleDay >= 6 && cycleDay <= 12) cycleEffect = -0.25;
+        else if (cycleDay >= 13 && cycleDay <= 15) cycleEffect = 0.15;
+
+        // Workouts
+        const workouts = [];
+        const dow = d.getDay();
+        if (dow === 1 || dow === 4) workouts.push({ type: 'Strength Training', duration: 45 });
+        else if (dow === 2 || dow === 5) workouts.push({ type: 'Walking', duration: 40 });
+        else if (dow === 6) workouts.push({ type: 'Yoga / Pilates', duration: 35 });
+        else if (dow === 3 && i % 2 === 0) workouts.push({ type: 'Cardio / Running', duration: 30 });
+
+        // Next-day post-strength water bump
+        const prevEntry = newMap[addDays(iso, -1)];
+        let workoutWater = 0;
+        if (prevEntry?.workouts?.some(w => w.type === 'Strength Training')) workoutWater = 0.32;
+        else if (prevEntry?.workouts?.some(w => w.type === 'Walking')) workoutWater = -0.12;
+
+        const noise = Math.sin(i * 1.9) * 0.14;
+        const weight = Number((baseWeight + cycleEffect + workoutWater + noise).toFixed(1));
+
+        const symptoms = [];
+        if (cycleDay >= 24) symptoms.push('Bloating', 'Cravings');
+        if (cycleDay <= 2) symptoms.push('Cramps', 'Fatigue');
+        if (cycleDay >= 9 && cycleDay <= 13) symptoms.push('High Energy');
+
+        newMap[iso] = { date: iso, weight, onPeriod, flow, workouts, symptoms };
+      }
+
+      logsMap = newMap;
+      userSettings = { startWeight: 68.5, goalWeight: 63.0, cycleLength: 28, periodLength: 5 };
+      saveToLocal();
+
+      if (isCloudEnabled && currentUser && db) {
+        try {
+          await Promise.all(
+            Object.entries(newMap).map(([dateKey, entry]) =>
+              setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'logs', dateKey), entry)
+            )
+          );
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'settings'), userSettings);
+        } catch (err) {
+          console.warn('Sample data cloud sync failed:', err);
+        }
+      }
+
+      populateSettingsForm();
+      renderAll();
+      showToast('Loaded 60 days of sample data!');
+    };
+
+    window.exportCSV = function() {
+      const rows = buildEnrichedRows();
+      if (!rows.length) return showToast('No entries to export yet.');
+      const header = ['Date', 'Weight (kg)', 'Weekly Avg (kg)', 'Phase', 'Period', 'Flow', 'Workouts', 'Symptoms'];
+      const lines = [header.join(',')];
+      rows.forEach(r => {
+        const workoutsStr = (r.workouts || []).map(w => `${w.type} ${w.duration}m`).join('; ');
+        const symStr = (r.symptoms || []).join('; ');
+        lines.push([
+          r.date,
+          typeof r.weight === 'number' ? r.weight.toFixed(1) : '',
+          r.rollingAvg !== null ? r.rollingAvg.toFixed(2) : '',
+          r.phase || '',
+          r.onPeriod ? 'Yes' : 'No',
+          r.flow || '',
+          `"${workoutsStr}"`,
+          `"${symStr}"`
+        ].join(','));
+      });
+
+      const fileName = `lunabalance-logs-${todayISO()}.csv`;
+      const csv = lines.join('\n');
+
+      // Phones: use the share sheet (save to Files, email, Drive...)
+      const file = new File([csv], fileName, { type: 'text/csv' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+        navigator.share({ files: [file] })
+          .then(() => showToast('CSV exported!'))
+          .catch(err => { if (err.name !== 'AbortError') showToast('Export failed. Please try again.'); });
+        return;
+      }
+
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV exported!');
+    };
+
+    // ==================== CUSTOM CONFIRM MODAL ====================
+    function openConfirmDialog(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = async () => {
+        window.closeConfirmModal();
+        await onConfirm();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    window.closeConfirmModal = function() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    };
+
+    window.openResetConfirm = function() {
+      openConfirmDialog(
+        'Reset All Data?',
+        'This will permanently clear all logged weights, periods, workouts, and symptoms.',
+        async () => {
+          const keys = Object.keys(logsMap);
+          logsMap = {};
+          saveToLocal();
+          if (isCloudEnabled && currentUser && db) {
+            try {
+              await Promise.all(
+                keys.map(k => deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'logs', k)))
+              );
+            } catch (err) {
+              console.warn('Cloud reset error:', err);
+            }
+          }
+          renderAll();
+          showToast('All data cleared.');
+        }
+      );
+    };
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      switchView('dashboard');
+      initCloudSync();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('Offline support unavailable:', err));
+      }
+      navigator.storage?.persist?.(); // ask the browser not to clear saved logs
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
